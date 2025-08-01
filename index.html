@@ -1,0 +1,959 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Juego de Preposiciones (Inglés-Español)</title>
+    <style>
+        :root {
+            /* Tema claro */
+            --bg-color: #f8f9fa;
+            --text-color: #343a40;
+            --container-bg: #ffffff;
+            --column-bg: #f1f3f5;
+            --correct-color: #28a745;
+            --incorrect-color: #dc3545;
+            --feedback-bg: #e9ecef;
+            --item-bg: #ffffff;
+            --item-border: #ced4da;
+            --drop-hover-bg: #e0f7ff;
+            --button-bg: #007bff;
+            --button-hover-bg: #0056b3;
+            --shadow-color: rgba(0, 0, 0, 0.1);
+            --progress-bg: #e9ecef;
+            --progress-fill: #007bff;
+        }
+
+        /* Tema oscuro */
+        [data-theme="dark"] {
+            --bg-color: #121212;
+            --text-color: #f0f0f0;
+            --container-bg: #1e1e1e;
+            --column-bg: #2d2d2d;
+            --correct-color: #4CAF50;
+            --incorrect-color: #f44336;
+            --feedback-bg: #333333;
+            --item-bg: #2d2d2d;
+            --item-border: #444;
+            --drop-hover-bg: #003545;
+            --button-bg: #1a73e8;
+            --button-hover-bg: #0d5bba;
+            --shadow-color: rgba(0, 0, 0, 0.3);
+            --progress-bg: #333;
+            --progress-fill: #1a73e8;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            line-height: 1.6;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin: 0;
+            min-height: 100vh;
+            transition: background-color 0.3s ease, color 0.3s ease;
+        }
+
+        h1,
+        h2 {
+            color: var(--text-color);
+            text-align: center;
+            margin-bottom: 20px;
+            transition: color 0.3s ease;
+        }
+
+        .game-container,
+        .review-container {
+            background-color: var(--container-bg);
+            color: var(--text-color);
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px var(--shadow-color);
+            margin-bottom: 30px;
+            width: 90%;
+            max-width: 900px;
+            transition: all 0.3s ease;
+        }
+
+        .matching-area {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin-bottom: 20px;
+            min-height: 350px;
+        }
+
+        .column {
+            padding: 20px;
+            background-color: var(--column-bg);
+            border-radius: 8px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            transition: background-color 0.3s ease;
+        }
+
+        .column h3 {
+            margin: 0 0 15px 0;
+            text-align: center;
+            font-size: 1.1rem;
+            color: var(--text-color);
+            opacity: 0.8;
+        }
+
+        .draggable-item,
+        .drop-zone {
+            padding: 15px;
+            background-color: var(--item-bg);
+            color: var(--text-color);
+            border: 2px solid var(--item-border);
+            border-radius: 6px;
+            text-align: center;
+            transition: all 0.3s ease;
+            font-size: 0.95rem;
+            user-select: none;
+            min-height: 50px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 4px 0;
+        }
+
+        .draggable-item {
+            cursor: grab;
+            transform: translateZ(0);
+        }
+
+        .draggable-item:hover:not(.matched) {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px var(--shadow-color);
+        }
+
+        .draggable-item:active {
+            cursor: grabbing;
+            opacity: 0.7;
+            transform: scale(1.02);
+        }
+
+        .draggable-item.matched {
+            opacity: 0.4;
+            cursor: not-allowed;
+            pointer-events: none;
+            background-color: var(--feedback-bg);
+        }
+
+        .drop-zone {
+            cursor: default;
+            border-style: dashed;
+            position: relative;
+        }
+
+        .drop-zone.drag-over {
+            background-color: var(--drop-hover-bg);
+            border-color: var(--button-bg);
+            transform: scale(1.02);
+        }
+
+        .drop-zone.correct {
+            background-color: var(--correct-color);
+            border: 3px solid #1e7e34;
+            color: white;
+            font-weight: 600;
+            box-shadow: 0 4px 12px rgba(40, 167, 69, 0.3);
+            margin: 8px 0;
+            border-radius: 8px;
+            position: relative;
+        }
+
+        .drop-zone.correct::before {
+            content: '';
+            position: absolute;
+            top: -2px;
+            left: -2px;
+            right: -2px;
+            bottom: -2px;
+            background: linear-gradient(45deg, #28a745, #20c997);
+            border-radius: 10px;
+            z-index: -1;
+        }
+
+        .drop-zone.correct .dropped-item {
+            background-color: transparent;
+            border: none;
+            color: white;
+            font-weight: 600;
+            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+        }
+
+        .drop-zone.incorrect {
+            background-color: var(--incorrect-color);
+            border-color: var(--incorrect-color);
+            color: white;
+            animation: shake 0.5s ease-in-out;
+        }
+
+        .feedback {
+            font-weight: 600;
+            font-size: 1.1em;
+            text-align: center;
+            margin: 20px 0;
+            padding: 12px;
+            border-radius: 6px;
+            transition: all 0.3s ease;
+            min-height: 45px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .feedback.correct {
+            color: var(--correct-color);
+            background-color: rgba(40, 167, 69, 0.1);
+        }
+
+        .feedback.incorrect {
+            color: var(--incorrect-color);
+            background-color: rgba(220, 53, 69, 0.1);
+        }
+
+        .controls {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 15px;
+            margin-top: 25px;
+            flex-wrap: wrap;
+        }
+
+        .pagination {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin: 20px 0;
+            padding: 0 10px;
+        }
+
+        button {
+            padding: 12px 24px;
+            font-size: 1rem;
+            font-weight: 500;
+            background-color: var(--button-bg);
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            min-width: 120px;
+        }
+
+        button:hover:not(:disabled) {
+            background-color: var(--button-hover-bg);
+            transform: translateY(-1px);
+        }
+
+        button:disabled {
+            background-color: #6c757d;
+            cursor: not-allowed;
+            opacity: 0.6;
+            transform: none;
+        }
+
+        .page-info {
+            font-size: 1rem;
+            color: var(--text-color);
+            font-weight: 500;
+            padding: 8px 16px;
+            background-color: var(--feedback-bg);
+            border-radius: 20px;
+        }
+
+        /* Interruptor de tema */
+        .theme-switcher {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            z-index: 1000;
+            background-color: var(--container-bg);
+            padding: 8px 12px;
+            border-radius: 25px;
+            box-shadow: 0 2px 8px var(--shadow-color);
+        }
+
+        .theme-toggle {
+            position: relative;
+            display: inline-block;
+            width: 60px;
+            height: 30px;
+        }
+
+        .theme-toggle input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: #ccc;
+            transition: 0.4s;
+            border-radius: 34px;
+        }
+
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 22px;
+            width: 22px;
+            left: 4px;
+            bottom: 4px;
+            background-color: white;
+            transition: 0.4s;
+            border-radius: 50%;
+        }
+
+        input:checked+.slider {
+            background-color: #2196F3;
+        }
+
+        input:checked+.slider:before {
+            transform: translateX(30px);
+        }
+
+        .theme-icon {
+            font-size: 18px;
+        }
+
+        /* Barra de progreso */
+        .progress-container {
+            width: 90%;
+            max-width: 900px;
+            margin-bottom: 20px;
+            background-color: var(--progress-bg);
+            border-radius: 10px;
+            height: 12px;
+            overflow: hidden;
+            box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        .progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg, var(--progress-fill), #4dabf7);
+            width: 0%;
+            transition: width 0.6s ease;
+            border-radius: 10px;
+        }
+
+        /* Sección oculta */
+        .hidden {
+            display: none !important;
+        }
+
+        /* Animaciones */
+        @keyframes shake {
+
+            0%,
+            100% {
+                transform: translateX(0);
+            }
+
+            25% {
+                transform: translateX(-8px);
+            }
+
+            50% {
+                transform: translateX(8px);
+            }
+
+            75% {
+                transform: translateX(-8px);
+            }
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .fade-in {
+            animation: fadeIn 0.5s ease-out;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .matching-area {
+                grid-template-columns: 1fr;
+                gap: 20px;
+            }
+
+
+
+            .controls {
+                flex-direction: column;
+            }
+
+            button {
+                min-width: 200px;
+            }
+
+            .theme-switcher {
+                position: relative;
+                margin-bottom: 20px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <!-- Interruptor de tema -->
+    <div class="theme-switcher">
+        <span class="theme-icon">🌙</span>
+        <label class="theme-toggle">
+            <input type="checkbox" id="theme-toggle">
+            <span class="slider"></span>
+        </label>
+        <span class="theme-icon">☀️</span>
+    </div>
+
+    <!-- Barra de progreso -->
+    <div class="progress-container">
+        <div class="progress-bar" id="progress-bar"></div>
+    </div>
+
+    <h1>🎯 Juego de Preposiciones</h1>
+
+    <!-- Juego Principal -->
+    <div id="main-game" class="game-container fade-in">
+        <h2>Empareja la Preposición con su Traducción</h2>
+        <div id="main-matching-area" class="matching-area">
+            <div class="column">
+                <h3>🇬🇧 Preposiciones en Inglés</h3>
+                <div id="prepositions-container"></div>
+            </div>
+            <div class="column">
+                <h3>🇪🇸 Traducciones en Español</h3>
+                <div id="translations-container"></div>
+            </div>
+        </div>
+        <div id="main-feedback" class="feedback"></div>
+        <div class="pagination">
+            <span id="page-info" class="page-info">Página 1 de X</span>
+        </div>
+        <div class="controls">
+            <button id="reset-main-game" class="hidden">🔄 Reiniciar Juego</button>
+            <button id="show-review-button" class="hidden">📚 Ver Ejercicios de Repaso</button>
+        </div>
+    </div>
+
+    <!-- Sección de Repaso -->
+    <div id="review-section" class="review-container hidden">
+        <h2>📚 Ejercicios de Repaso</h2>
+        <p style="text-align: center; opacity: 0.8; margin-bottom: 20px;">
+            Practica las preposiciones que tuviste incorrectas
+        </p>
+        <div id="review-matching-area" class="matching-area">
+            <div class="column">
+                <h3>🇬🇧 Preposiciones</h3>
+                <div id="review-prepositions-container"></div>
+            </div>
+            <div class="column">
+                <h3>🇪🇸 Traducciones</h3>
+                <div id="review-translations-container"></div>
+            </div>
+        </div>
+        <div id="review-feedback" class="feedback"></div>
+        <div class="controls">
+            <button id="reset-review">🔄 Reiniciar Repaso</button>
+            <button id="hide-review-button">⬅️ Volver al Juego</button>
+        </div>
+    </div>
+
+    <script>
+        class PrepositionGame {
+            constructor() {
+                this.data = [
+                    { en: "above", es: "encima de" },
+                    { en: "across", es: "a través de" },
+                    { en: "against", es: "contra" },
+                    { en: "along", es: "a lo largo de" },
+                    { en: "among", es: "entre (varios)" },
+                    { en: "around", es: "alrededor de" },
+                    { en: "at (place)", es: "en (lugar específico)" },
+                    { en: "at (time)", es: "a (hora específica)" },
+                    { en: "behind", es: "detrás de" },
+                    { en: "below", es: "debajo de" },
+                    { en: "beneath", es: "debajo de" },
+                    { en: "beside", es: "al lado de" },
+                    { en: "between", es: "entre (dos)" },
+                    { en: "by (place)", es: "junto a / cerca de" },
+                    { en: "by (time)", es: "para (límite de tiempo)" },
+                    { en: "in (place)", es: "en / dentro de" },
+                    { en: "in (time)", es: "en (meses, años, partes del día)" },
+                    { en: "in front of", es: "delante de" },
+                    { en: "inside", es: "dentro de" },
+                    { en: "near", es: "cerca de" },
+                    { en: "on (place)", es: "sobre / encima de" },
+                    { en: "on (time)", es: "en (fechas específicas, días)" },
+                    { en: "onto", es: "sobre / hacia arriba de" },
+                    { en: "out of", es: "fuera de" },
+                    { en: "outside", es: "afuera de" },
+                    { en: "over", es: "sobre (sin contacto) / por encima de" },
+                    { en: "under", es: "debajo de" },
+                    { en: "underneath", es: "por debajo de" },
+                    { en: "within", es: "dentro de" },
+                    { en: "after", es: "después de" },
+                    { en: "before", es: "antes de" },
+                    { en: "during", es: "durante" },
+                    { en: "for", es: "por / durante" },
+                    { en: "from", es: "desde" },
+                    { en: "since (time)", es: "desde" },
+                    { en: "since (reason)", es: "ya que / puesto que" },
+                    { en: "throughout", es: "a lo largo de" },
+                    { en: "until / till", es: "hasta" },
+                    { en: "into", es: "hacia dentro de" },
+                    { en: "off", es: "fuera de / quitado de" },
+                    { en: "through", es: "a través de" },
+                    { en: "toward(s)", es: "hacia" },
+                    { en: "up", es: "hacia arriba" },
+                    { en: "down", es: "hacia abajo" },
+                    { en: "past", es: "más allá de / pasando por" },
+                    { en: "about", es: "acerca de" },
+                    { en: "as", es: "como" },
+                    { en: "because of", es: "debido a" },
+                    { en: "despite", es: "a pesar de" },
+                    { en: "except", es: "excepto" },
+                    { en: "like", es: "como / parecido a" },
+                    { en: "per", es: "por" },
+                    { en: "regarding", es: "respecto a" },
+                    { en: "than", es: "que (comparativo)" },
+                    { en: "without", es: "sin" },
+                    { en: "with", es: "con" }
+                ];
+
+                this.state = {
+                    shuffledData: [],
+                    errors: [],
+                    currentPage: 1,
+                    itemsPerPage: 7,
+                    totalPages: 0,
+                    currentDraggedItem: null,
+                    pageCorrectMatches: 0,
+                    totalCorrectMatches: 0,
+                };
+
+                this.elements = {};
+                this.init();
+            }
+
+            init() {
+                this.cacheDomElements();
+                this.setupEventListeners();
+                this.loadTheme();
+                this.startMainGame();
+            }
+
+            cacheDomElements() {
+                const elementIds = [
+                    'prepositions-container', 'translations-container', 'main-feedback',
+                    'page-info', 'show-review-button',
+                    'reset-main-game', 'main-game', 'review-section',
+                    'review-prepositions-container', 'review-translations-container',
+                    'review-feedback', 'reset-review', 'hide-review-button',
+                    'progress-bar', 'theme-toggle'
+                ];
+
+                elementIds.forEach(id => {
+                    this.elements[this.toCamelCase(id)] = document.getElementById(id);
+                });
+            }
+
+            toCamelCase(str) {
+                return str.replace(/-([a-z])/g, (g) => g[1].toUpperCase());
+            }
+
+            setupEventListeners() {
+                // Tema
+                this.elements.themeToggle.addEventListener('change', () => this.toggleTheme());
+
+
+
+                // Controles del juego
+                this.elements.resetMainGame.addEventListener('click', () => this.startMainGame());
+                this.elements.showReviewButton.addEventListener('click', () => this.showReviewSection());
+                this.elements.resetReview.addEventListener('click', () => this.resetReviewGame());
+                this.elements.hideReviewButton.addEventListener('click', () => this.hideReviewSection());
+
+                // Drag and Drop
+                this.setupDragAndDrop();
+            }
+
+            setupDragAndDrop() {
+                const dragContainers = [this.elements.prepositionsContainer, this.elements.reviewPrepositionsContainer];
+                const dropContainers = [this.elements.translationsContainer, this.elements.reviewTranslationsContainer];
+
+                dragContainers.forEach(container => {
+                    container.addEventListener('dragstart', e => this.onDragStart(e));
+                    container.addEventListener('dragend', e => this.onDragEnd(e));
+                });
+
+                dropContainers.forEach(container => {
+                    container.addEventListener('dragover', e => this.onDragOver(e));
+                    container.addEventListener('dragleave', e => this.onDragLeave(e));
+                    container.addEventListener('drop', e => this.onDrop(e));
+                });
+            }
+
+            // Utilidades
+            shuffleArray(array) {
+                const shuffled = [...array];
+                for (let i = shuffled.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+                }
+                return shuffled;
+            }
+
+            showElement(element) {
+                element.classList.remove('hidden');
+                element.style.display = '';
+            }
+
+            hideElement(element) {
+                element.classList.add('hidden');
+            }
+
+            // Sistema de temas
+            setTheme(theme) {
+                document.documentElement.setAttribute('data-theme', theme);
+                localStorage.setItem('theme', theme);
+            }
+
+            toggleTheme() {
+                const newTheme = this.elements.themeToggle.checked ? 'dark' : 'light';
+                this.setTheme(newTheme);
+            }
+
+            loadTheme() {
+                const savedTheme = localStorage.getItem('theme') ||
+                    (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+                this.elements.themeToggle.checked = savedTheme === 'dark';
+                this.setTheme(savedTheme);
+            }
+
+            // Barra de progreso
+            updateProgressBar() {
+                const totalItems = this.state.shuffledData.length;
+                if (totalItems === 0) return;
+                const progressPercentage = (this.state.totalCorrectMatches / totalItems) * 100;
+                this.elements.progressBar.style.width = `${progressPercentage}%`;
+            }
+
+            // Drag and Drop
+            onDragStart(e) {
+                if (!e.target.classList.contains('draggable-item')) return;
+
+                this.state.currentDraggedItem = e.target;
+                e.dataTransfer.setData('text/plain', e.target.dataset.en);
+                setTimeout(() => e.target.style.opacity = '0.5', 0);
+                this.clearFeedback();
+            }
+
+            onDragEnd(e) {
+                if (this.state.currentDraggedItem && !this.state.currentDraggedItem.classList.contains('matched')) {
+                    this.state.currentDraggedItem.style.opacity = '1';
+                }
+                this.state.currentDraggedItem = null;
+            }
+
+            onDragOver(e) {
+                e.preventDefault();
+                const dropZone = e.target.closest('.drop-zone');
+                if (dropZone && !dropZone.classList.contains('correct') && !dropZone.querySelector('.dropped-item')) {
+                    dropZone.classList.add('drag-over');
+                }
+            }
+
+            onDragLeave(e) {
+                const dropZone = e.target.closest('.drop-zone');
+                if (dropZone) {
+                    dropZone.classList.remove('drag-over');
+                }
+            }
+
+            onDrop(e) {
+                e.preventDefault();
+                const dropZone = e.target.closest('.drop-zone');
+                if (!dropZone || dropZone.classList.contains('correct') || dropZone.querySelector('.dropped-item')) {
+                    return;
+                }
+
+                dropZone.classList.remove('drag-over');
+                const droppedEn = e.dataTransfer.getData('text/plain');
+                const correctEn = dropZone.dataset.correctEn;
+                const isReview = dropZone.closest('#review-section') !== null;
+
+                if (droppedEn === correctEn) {
+                    this.handleCorrectDrop(dropZone, isReview);
+                } else {
+                    this.handleIncorrectDrop(dropZone, isReview, correctEn);
+                }
+            }
+
+            handleCorrectDrop(zone, isReview) {
+                zone.classList.add('correct');
+
+                // Crear elemento visual más atractivo para la respuesta correcta
+                const droppedEl = document.createElement('div');
+                droppedEl.className = 'dropped-item';
+                droppedEl.textContent = this.state.currentDraggedItem.textContent;
+
+                zone.innerHTML = '';
+                zone.appendChild(droppedEl);
+
+                this.state.currentDraggedItem.classList.add('matched');
+                this.state.currentDraggedItem.draggable = false;
+
+                const feedbackEl = isReview ? this.elements.reviewFeedback : this.elements.mainFeedback;
+                this.showFeedback(feedbackEl, '¡Correcto! 🎉', 'correct');
+
+                if (!isReview) {
+                    this.state.pageCorrectMatches++;
+                    this.state.totalCorrectMatches++;
+                    this.updateProgressBar();
+                    this.checkPageCompletion();
+                } else {
+                    this.checkReviewCompletion();
+                }
+            }
+
+            handleIncorrectDrop(zone, isReview, correctEn) {
+                zone.classList.add('incorrect');
+                const feedbackEl = isReview ? this.elements.reviewFeedback : this.elements.mainFeedback;
+                this.showFeedback(
+                    feedbackEl,
+                    `❌ Incorrecto. "${zone.textContent.trim()}" es "${correctEn}"`,
+                    'incorrect'
+                );
+
+                if (!isReview) {
+                    const errorPair = this.state.shuffledData.find(pair => pair.en === correctEn);
+                    if (errorPair && !this.state.errors.some(err => err.en === errorPair.en)) {
+                        this.state.errors.push(errorPair);
+                    }
+                }
+
+                setTimeout(() => {
+                    zone.classList.remove('incorrect');
+                    setTimeout(() => this.clearFeedback(), 2500);
+                }, 1500);
+            }
+
+            showFeedback(element, message, type) {
+                element.textContent = message;
+                element.className = `feedback ${type}`;
+            }
+
+            clearFeedback() {
+                this.elements.mainFeedback.textContent = '';
+                this.elements.reviewFeedback.textContent = '';
+            }
+
+            // Lógica del juego principal
+            startMainGame() {
+                this.state.shuffledData = this.shuffleArray(this.data);
+                this.state.totalPages = Math.ceil(this.state.shuffledData.length / this.state.itemsPerPage);
+                this.state.errors = [];
+                this.state.currentPage = 1;
+                this.state.totalCorrectMatches = 0;
+
+                this.updateProgressBar();
+                this.displayPage(this.state.currentPage);
+                this.hideElement(this.elements.showReviewButton);
+                this.hideElement(this.elements.resetMainGame);
+                this.hideReviewSection();
+
+                this.showFeedback(this.elements.mainFeedback, '🎮 ¡Juego iniciado! Arrastra las preposiciones a sus traducciones.', '');
+            }
+
+            displayPage(page) {
+                this.state.pageCorrectMatches = 0;
+                this.elements.prepositionsContainer.innerHTML = '';
+                this.elements.translationsContainer.innerHTML = '';
+                this.clearFeedback();
+
+                const startIndex = (page - 1) * this.state.itemsPerPage;
+                const endIndex = startIndex + this.state.itemsPerPage;
+                const pageItems = this.state.shuffledData.slice(startIndex, endIndex);
+                const pageTranslations = this.shuffleArray(pageItems);
+
+                // Crear elementos arrastrables
+                pageItems.forEach(item => {
+                    const div = this.createDraggableItem(item.en);
+                    this.elements.prepositionsContainer.appendChild(div);
+                });
+
+                // Crear zonas de soltar
+                pageTranslations.forEach(item => {
+                    const div = this.createDropZone(item.es, item.en);
+                    this.elements.translationsContainer.appendChild(div);
+                });
+
+                this.updatePageInfo(page);
+            }
+
+            createDraggableItem(text) {
+                const div = document.createElement('div');
+                div.textContent = text;
+                div.className = 'draggable-item';
+                div.draggable = true;
+                div.dataset.en = text;
+                return div;
+            }
+
+            createDropZone(text, correctEn) {
+                const div = document.createElement('div');
+                div.textContent = text;
+                div.className = 'drop-zone';
+                div.dataset.correctEn = correctEn;
+                return div;
+            }
+
+            updatePageInfo(page) {
+                this.elements.pageInfo.textContent = `Página ${page} de ${this.state.totalPages}`;
+            }
+
+            changePage(direction) {
+                const newPage = this.state.currentPage + direction;
+                if (newPage >= 1 && newPage <= this.state.totalPages) {
+                    this.state.currentPage = newPage;
+                    this.displayPage(this.state.currentPage);
+                }
+            }
+
+            checkPageCompletion() {
+                const startIndex = (this.state.currentPage - 1) * this.state.itemsPerPage;
+                const endIndex = startIndex + this.state.itemsPerPage;
+                const currentPageItemsCount = this.state.shuffledData.slice(startIndex, endIndex).length;
+
+                if (this.state.pageCorrectMatches === currentPageItemsCount) {
+                    this.showFeedback(this.elements.mainFeedback, '✅ ¡Página completada!', 'correct');
+
+                    if (this.state.currentPage === this.state.totalPages) {
+                        this.handleGameCompletion();
+                    } else {
+                        setTimeout(() => {
+                            this.changePage(1);
+                            this.clearFeedback();
+                        }, 1500);
+                    }
+                }
+            }
+
+            handleGameCompletion() {
+                this.showElement(this.elements.resetMainGame);
+
+                if (this.state.errors.length > 0) {
+                    this.showElement(this.elements.showReviewButton);
+                    this.showFeedback(
+                        this.elements.mainFeedback,
+                        `🎉 ¡Juego completado! Tuviste ${this.state.errors.length} errores. Puedes repasarlos.`,
+                        'correct'
+                    );
+                } else {
+                    this.showFeedback(
+                        this.elements.mainFeedback,
+                        '🏆 ¡Perfecto! Completaste el juego sin errores.',
+                        'correct'
+                    );
+                }
+            }
+
+            // Lógica de repaso
+            displayReview() {
+                this.clearFeedback();
+
+                if (this.state.errors.length === 0) {
+                    this.elements.reviewPrepositionsContainer.innerHTML = '<p>🎉 ¡Felicidades!</p>';
+                    this.elements.reviewTranslationsContainer.innerHTML = '<p>No hay errores para repasar.</p>';
+                    return;
+                }
+
+                const reviewItems = this.shuffleArray(this.state.errors);
+                const reviewTranslations = this.shuffleArray(this.state.errors);
+
+                this.elements.reviewPrepositionsContainer.innerHTML = '';
+                this.elements.reviewTranslationsContainer.innerHTML = '';
+
+                reviewItems.forEach(item => {
+                    const div = this.createDraggableItem(item.en);
+                    this.elements.reviewPrepositionsContainer.appendChild(div);
+                });
+
+                reviewTranslations.forEach(item => {
+                    const div = this.createDropZone(item.es, item.en);
+                    this.elements.reviewTranslationsContainer.appendChild(div);
+                });
+            }
+
+            showReviewSection() {
+                if (this.state.errors.length > 0) {
+                    this.hideElement(this.elements.mainGame);
+                    this.showElement(this.elements.reviewSection);
+                    this.displayReview();
+                } else {
+                    alert("No tienes errores para repasar. 🎉");
+                }
+            }
+
+            hideReviewSection() {
+                this.hideElement(this.elements.reviewSection);
+                this.showElement(this.elements.mainGame);
+            }
+
+            resetReviewGame() {
+                if (this.state.errors.length > 0) {
+                    this.displayReview();
+                    this.showFeedback(this.elements.reviewFeedback, '🔄 Repaso reiniciado.', '');
+                }
+            }
+
+            checkReviewCompletion() {
+                const totalReviewItems = this.elements.reviewTranslationsContainer.children.length;
+                const correctReviewItems = this.elements.reviewTranslationsContainer.querySelectorAll('.correct').length;
+
+                if (correctReviewItems === totalReviewItems && totalReviewItems > 0) {
+                    this.showFeedback(this.elements.reviewFeedback, '🎉 ¡Repaso completado perfectamente!', 'correct');
+                }
+            }
+        }
+
+        // Inicializar el juego cuando el DOM esté listo
+        document.addEventListener('DOMContentLoaded', () => {
+            new PrepositionGame();
+        });
+    </script>
+</body>
+
+</html>
